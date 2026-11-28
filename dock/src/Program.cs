@@ -1254,9 +1254,9 @@ namespace Launcher
             ProbeHandlerDone();
         }
 
-        // OK on the apps row, on All apps and on Sources: a tap opens the tile (switches to the input) when the key comes up; held (0.8 s) it
-        // moves the tile (apps row) or adds the entry to the row or takes it out (All apps, Sources). A Sources list without row keys (an older
-        // Vetro wrote it) keeps acting on the press, as before.
+        // OK on the apps row, on All apps and on Sources: a tap opens the tile (switches to the input) when the key comes up; held it
+        // moves the tile (apps row, a long 3 s hold) or adds the entry to the row or takes it out (All apps, Sources, the shorter 0.8 s hold).
+        // A Sources list without row keys (an older Vetro wrote it) keeps acting on the press, as before.
         private static AppEntry[] PageEntries(Controller ctl) { return ctl == _allCtl ? _allApps : ctl == _inputsCtl ? _inputs : _apps; }
         private static bool HoldsOk(Controller ctl) { return ctl == _appsCtl || ctl == _allCtl || (ctl == _inputsCtl && _sourcesEditable); }
         private static readonly HoldKey RowOk = new HoldKey();
@@ -1264,6 +1264,9 @@ namespace Launcher
         private static readonly Efl.TaskCb RowOkHoldCb = OnRowOkHold;
         private static Controller _rowOkPage;
         private static int _rowOkIndex = -1;
+        // Picking a tile up to move it on the apps row wants a long, deliberate hold (3 s), so an ordinary OK tap or a short hold never
+        // starts a move by accident. Adding an entry to the row or taking it out (All apps, Sources) keeps the shorter HoldKey.HoldSeconds.
+        private const double RowMoveHoldSeconds = 3.0;
 
         private static void RowOkDown()
         {
@@ -1272,7 +1275,8 @@ namespace Launcher
             _rowOkPage = _ctl;
             _rowOkIndex = _ctl.FocusTarget;
             if (_rowOkTimer != IntPtr.Zero) Efl.ecore_timer_del(_rowOkTimer);
-            _rowOkTimer = Efl.ecore_timer_add(HoldKey.HoldSeconds, RowOkHoldCb, IntPtr.Zero);
+            double hold = _ctl == _appsCtl ? RowMoveHoldSeconds : HoldKey.HoldSeconds;
+            _rowOkTimer = Efl.ecore_timer_add(hold, RowOkHoldCb, IntPtr.Zero);
         }
 
         private static void RowOkUp()
